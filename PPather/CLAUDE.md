@@ -3,7 +3,7 @@
 Two engines behind one service. **Navmesh (DotRecast) is the default and the one to
 work on**; the spot-grid A* is legacy and kept only as a fallback.
 
-TFM is plain **`net10.0`** (not `net10.0-windows`) so the pathing chain runs on
+TFM is plain **`net11.0`** (not `net11.0-windows`) so the pathing chain runs on
 macOS/Linux — see `docs/headless-pathing-server-design.md`. Do not add a Windows-only
 dependency here.
 

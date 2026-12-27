@@ -72,15 +72,15 @@ so a solution build does not build them.
 ```
 
 `Game/` and `WinAPI/` are the only Windows-only projects. The pathing chain
-(`PPather` → `DataConfig` / `SharedLib`) targets plain `net10.0` rather than the
-solution-wide `net10.0-windows`, which is what allows navmesh tiles to be baked and
+(`PPather` → `DataConfig` / `SharedLib`) targets plain `net11.0` rather than the
+solution-wide `net11.0-windows`, which is what allows navmesh tiles to be baked and
 queried on macOS and Linux.
 
 ## Technology Stack
 
 | Layer | Technology |
 |-------|-----------|
-| **Runtime** | .NET 10 (C# 14 preview) with nullable reference types |
+| **Runtime** | .NET 11 (C# 15 preview) with nullable reference types |
 | **Web** | ASP.NET Core Blazor Server, SignalR (MessagePack + LZ4) |
 | **UI** | Blazor Bootstrap, MatBlazor, Leaflet.js, Pixi.js (WebGL) |
 | **Graphics** | DirectX 11 via Vortice (DXGI Desktop Duplication, Windows Graphics Capture, Compute Shaders) |

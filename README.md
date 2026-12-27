@@ -54,7 +54,7 @@ does not have, and adding it needs client modification. [704](https://github.com
 
 For experienced users, here's the minimal setup:
 
-1. **Prerequisites**: Windows 10+, [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+1. **Prerequisites**: Windows 10+, [.NET 11.0 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 2. **Download**: Clone **with submodules** (the pathfinder pulls in the DotRecast submodule):
    ```
    git clone --recurse-submodules https://github.com/Xian55/WowClassicGrindBot.git
@@ -80,7 +80,7 @@ For detailed instructions, continue reading below.
 The system is composed of two main layers that communicate through pixel color encoding — no memory tampering or DLL injection.
 
 - **Lua Addon** (`Addons/DataToColor/`) — Runs inside the game client. Reads game state (player, target, buffs, equipment, action bars, etc.) and encodes it into pixel colors on hidden UI frames. Originally based on [Happy-Pixels](https://github.com/FreeHongKongMMO/Happy-Pixels), heavily rewritten for performance with event-driven caching.
-- **C# Backend** (13 .NET 10 projects) — Reads the encoded pixels via screen capture, decodes game state, makes decisions, and sends input back to the game via simulated keyboard/mouse messages. Runs as a web application ([BlazorServer](./BlazorServer/)), a CLI tool ([HeadlessServer](./HeadlessServer/)), or a standalone pathfinding service ([PathingAPI](./PathingAPI/)). See [`docs/architecture.md`](docs/architecture.md) for the full project breakdown.
+- **C# Backend** (13 .NET 11 projects) — Reads the encoded pixels via screen capture, decodes game state, makes decisions, and sends input back to the game via simulated keyboard/mouse messages. Runs as a web application ([BlazorServer](./BlazorServer/)), a CLI tool ([HeadlessServer](./HeadlessServer/)), or a standalone pathfinding service ([PathingAPI](./PathingAPI/)). See [`docs/architecture.md`](docs/architecture.md) for the full project breakdown.
 - **DotRecast fork** (`external/DotRecast`, git submodule) — [`Xian55/DotRecast @ wow-mods`](https://github.com/Xian55/DotRecast/tree/wow-mods), the navmesh library the whole navigation system is built on. Recast's usual workload is "bake offline on a build server, ship the result"; here a 34,000-yard world is baked **on the user's own machine, on first visit to an area, while the game client runs on the same box**, which is what the fork exists to make viable. Clone with `--recurse-submodules`.
 
 The fork carries two kinds of change: `RcVec3f` is aliased to `System.Numerics.Vector3`
@@ -502,7 +502,7 @@ More info [506](https://github.com/Xian55/WowClassicGrindBot/pull/506)
 ## Build Requirements
 
 * Windows 10 and above
-* [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+* [.NET 11.0 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 * `AnyCPU`, `x86` and `x64` build supported.
 * Windows on ARM64 (e.g. a Win11 ARM64 VM on Apple Silicon) is supported natively — see [Windows on ARM64](#windows-on-arm64-apple-silicon).
 

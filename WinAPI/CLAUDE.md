@@ -25,7 +25,7 @@ contract; do not "tidy" it away.
 
 **This project is Windows-only and must stay isolated.** It is referenced by the bot
 side (`Core`, `Game`, `BlazorServer`) and **never** by the pathing chain — `DataConfig`,
-`SharedLib` and `PPather` are plain `net10.0` precisely so they run on macOS/Linux. If
+`SharedLib` and `PPather` are plain `net11.0` precisely so they run on macOS/Linux. If
 you find yourself wanting a `WinAPI` reference from any of those, the abstraction
 belongs in an interface instead (see `IWowScreen`, `IRectProvider`).
 

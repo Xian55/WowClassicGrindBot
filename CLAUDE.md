@@ -5,12 +5,12 @@
 * in case the file exists use `rm -f "./WowClassicGrindBot/nul"`
 
 ## Project Overview
-Multi-project .NET 10 solution (MasterOfPuppets.sln) with Blazor Server frontend, SignalR communication, and various utility projects.
+Multi-project .NET 11 solution (MasterOfPuppets.sln) with Blazor Server frontend, SignalR communication, and various utility projects.
 
 ## Language & Framework
-- **Target:** .NET 10 (`net10.0`) with C# 14 (`LangVersion: preview`)
-- **SDK:** 10.0.100 (defined in `global.json`)
-- Use latest C# 14 features: primary constructors, collection expressions, `field` keyword, extension types, etc.
+- **Target:** .NET 11 (`net11.0`) with C# 15 (`LangVersion: preview`)
+- **SDK:** 11.0.100 or any later 11.0.x (defined in `global.json`)
+- Use latest C# 15 features: primary constructors, collection expressions, `field` keyword, extension types, etc.
 - Nullable reference types are enabled project-wide
 
 ## Build & Test Commands

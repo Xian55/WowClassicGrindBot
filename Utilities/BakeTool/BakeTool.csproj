@@ -4,14 +4,14 @@
     Cross-platform navmesh bake CLI.
 
     Every other way to drive a bake (Benchmarks, PathingAPI, CoreTests) is
-    net10.0-windows, so none of them can run on macOS or Linux. This is a plain
-    net10.0 console over the same PPatherService.StartBake the API uses, so a
+    net11.0-windows, so none of them can run on macOS or Linux. This is a plain
+    net11.0 console over the same PPatherService.StartBake the API uses, so a
     spare Apple-silicon or Linux box can be used as a bake host.
     See docs/headless-pathing-server-design.md §12.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <AssemblyName>BakeTool</AssemblyName>
     <RootNamespace>BakeTool</RootNamespace>

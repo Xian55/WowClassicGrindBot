@@ -14,7 +14,7 @@ namespace BakeTool;
 
 /// <summary>
 /// Cross-platform navmesh bake CLI - the only bake entry point that is not
-/// net10.0-windows, so macOS/Linux hosts can bake. Wraps the same
+/// net11.0-windows, so macOS/Linux hosts can bake. Wraps the same
 /// <see cref="PPatherService.StartBake"/> the HTTP API drives.
 /// </summary>
 internal static class Program
