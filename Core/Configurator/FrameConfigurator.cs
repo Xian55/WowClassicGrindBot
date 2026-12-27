@@ -226,7 +226,12 @@ public sealed partial class FrameConfigurator : IDisposable
                     stage = Stage.Reset;
 
                     if (auto)
+                    {
+                        // The addon is still in configuration mode, put it back.
+                        input.SetForegroundWindow();
+                        ToggleInGameConfiguration();
                         return false;
+                    }
                 }
                 break;
             case Stage.CreateDataFrames:
@@ -251,10 +256,18 @@ public sealed partial class FrameConfigurator : IDisposable
                 else
                 {
                     logger.LogWarning("DataFrameMeta and FrameConfig dosen't match Frames: ({FrameCount}) != Meta: ({MetaCount})", DataFrames.Length, DataFrameMeta.Count);
+                    logger.LogWarning("Not every addon cell shows its exact colour. Either something covers the top left corner of the game window, " +
+                        "or the picture is stretched or filtered before it reaches the screen: the in-game Resolution has to match the game window ({Width}x{Height}) " +
+                        "and GPU driver scaling has to be off.", screenRect.Width, screenRect.Height);
                     stage = Stage.Reset;
 
                     if (auto)
+                    {
+                        // The addon is still in configuration mode, put it back.
+                        input.SetForegroundWindow();
+                        ToggleInGameConfiguration();
                         return false;
+                    }
                 }
 
                 break;

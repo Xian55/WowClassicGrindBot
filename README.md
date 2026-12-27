@@ -448,6 +448,9 @@ Tested resolutions with either full screen or windowed:
 For Nvidia users, under Nvidia Control panel settings
 * Make sure the `Image Sharpening` under the `Manage 3D Settings`-> Global settings or Program Settings(for WoW) is set to `Sharpening Off, Scaling disabled`!
 
+For AMD users, under AMD Software settings
+* Make sure `GPU Scaling` and `Radeon Super Resolution` are turned off.
+
 Known issues with other applications:
 * `f.lux` can affect final image color on the screen thus prevents NpcNameFinder to work properly.
 
@@ -4125,6 +4128,8 @@ Melee weapon enchant:
 - Make sure no screen overlays (Discord, GeForce Experience, Steam overlay) are affecting the game window
 - Try running WoW in Windowed mode instead of Fullscreen
 - Disable Windows HDR if enabled
+- The game has to be drawn at the size of its own window, with nothing stretching the picture afterwards. A stretched picture blends the addon's pixels with their neighbours and the bot can no longer read them
+- In the game's Graphics settings the `Resolution` has to match the game window - on a 2560 x 1440 monitor in full screen that is `2560x1440`, not `1920x1080`
 
 ## Application Issues
 

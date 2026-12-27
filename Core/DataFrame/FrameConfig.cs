@@ -100,11 +100,12 @@ public static class FrameConfig
         DataFrame[] frames = new DataFrame[meta.Count];
         frames[0] = new(0, 0, 0);
 
-        for (int i = 1; i < meta.Count; i++)
+        int found = 1;
+        for (; found < meta.Count; found++)
         {
-            if (TryGetNextPoint(bmp, i, frames[i].X, out int x, out int y))
+            if (TryGetNextPoint(bmp, found, frames[found].X, out int x, out int y))
             {
-                frames[i] = new(i, x, y);
+                frames[found] = new(found, x, y);
             }
             else
             {
@@ -112,7 +113,9 @@ public static class FrameConfig
             }
         }
 
-        return frames;
+        // Only what was located: callers tell a complete scan from a partial
+        // one by comparing the length against meta.Count.
+        return frames[..found];
     }
 
     private static bool TryGetNextPoint(Image<Bgra32> bmp, int i, int startX, out int x, out int y)
