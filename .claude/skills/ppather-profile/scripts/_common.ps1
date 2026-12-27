@@ -123,7 +123,7 @@ function Test-ReleaseDotRecast {
         Write-Host '  STALE DEBUG DotRecast IN BENCHMARKS OUTPUT - measurements would be meaningless.' -ForegroundColor Red
         Write-Host ("  output={0} bytes matches the Debug build ({1}), not Release ({2})." -f $outLen, $dbgLen, $relLen)
         Write-Host '  Fix:' -ForegroundColor Yellow
-        Write-Host '    rm -f Benchmarks/bin/Release/net10.0*/DotRecast.*.dll'
+        Write-Host '    rm -f Benchmarks/bin/Release/net11.0*/DotRecast.*.dll'
         Write-Host '    dotnet build Benchmarks -c Release'
         Write-Host ''
         return $false

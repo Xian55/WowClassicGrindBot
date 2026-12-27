@@ -41,5 +41,5 @@ client, which is a different world.
 `TileEra`, `TileSharedContinents` and `LeafletEras`. Changing one without the other
 renders one era's art against another's data.
 
-**TFM is plain `net10.0`** so the pathing chain runs on macOS/Linux. Do not take a
+**TFM is plain `net11.0`** so the pathing chain runs on macOS/Linux. Do not take a
 Windows-only dependency here.

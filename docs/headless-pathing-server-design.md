@@ -325,7 +325,7 @@ committed Windows DLLs.
 # toolchain (all user-local, no admin except CLT)
 xcode-select --install                               # clang + git; GUI/admin
 curl -fsSL https://dot.net/v1/dotnet-install.sh -o ~/dotnet-install.sh
-~/dotnet-install.sh --version 10.0.110 --install-dir ~/.dotnet
+~/dotnet-install.sh --channel 11.0 --install-dir ~/.dotnet
 # cmake is NOT in CLT - grab the official universal tarball
 #   https://github.com/Kitware/CMake/releases -> cmake-<ver>-macos-universal.tar.gz
 #   binary lives at CMake.app/Contents/bin/cmake
@@ -335,7 +335,7 @@ export DOTNET_ROOT="$HOME/.dotnet"
 
 scripts/build-stormlib-unix.sh                       # -> PPather/MPQ/libstorm.dylib
 dotnet build Utilities/BakeTool -c Release
-./Utilities/BakeTool/bin/Release/net10.0/BakeTool \
+./Utilities/BakeTool/bin/Release/net11.0/BakeTool \
     --exp legacy_mop --root ~/wcgb-data --continent HawaiiMainLand
 ```
 
@@ -344,8 +344,8 @@ The data root needs `MPQ/` (a symlink to the client's `Data` folder is fine) and
 
 Toolchain gotchas, all of which cost time here:
 
-- **`global.json` pins `10.0.100`.** Roll-forward is `latestPatch`, which does not cross
-  feature bands, so a `10.0.3xx` SDK is *rejected*. Install a `10.0.1xx` - matching the Windows
+- **`global.json` asks for `11.0.100`.** Roll-forward is `latestFeature`, so any later
+  `11.0.x` SDK works, but a .NET 10 SDK is *rejected*. Matching the Windows
   box exactly is also one fewer variable for byte-identity.
 - **`DOTNET_ROOT` must be set** for a user-local `~/.dotnet`, or the apphost reports
   "You must install .NET" despite `dotnet --version` working.

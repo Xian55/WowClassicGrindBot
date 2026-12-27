@@ -4,7 +4,7 @@ Depended on by `Core`, `Game`, `PPather`, `PathingAPI`, `WowheadDB` and most of
 `Utilities/`. That breadth is the point and the constraint: **a change here reaches
 everything**, including the tools that regenerate `Json/` data.
 
-TFM is plain **`net10.0`** (overriding the repo-global `net10.0-windows`) so `PPather`,
+TFM is plain **`net11.0`** (overriding the repo-global `net11.0-windows`) so `PPather`,
 `BakeTool` and a future headless server run on macOS/Linux. **Do not take a Windows-only
 dependency here** — it would drag the whole pathing chain back onto Windows. Screen and
 NPC-finding types in here are deliberately interfaces or pure geometry; the Windows

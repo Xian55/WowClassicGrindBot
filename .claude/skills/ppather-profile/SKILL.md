@@ -50,7 +50,7 @@ rather than a build problem. This has burned real measurement rounds twice.
 `-Rebuild` does the correct dance:
 
 ```
-rm -f Benchmarks/bin/Release/net10.0*/DotRecast.*.dll
+rm -f Benchmarks/bin/Release/net11.0*/DotRecast.*.dll
 dotnet build Benchmarks -c Release        # project-level, not the .sln
 ```
 

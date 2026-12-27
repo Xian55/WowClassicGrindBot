@@ -12,7 +12,7 @@ because the old binary ran and fell through to a different code path.
 
 | project | purpose |
 |---|---|
-| `BakeTool` | cross-platform navmesh + area-grid bake CLI (the only bake entry point that is not `net10.0-windows`) |
+| `BakeTool` | cross-platform navmesh + area-grid bake CLI (the only bake entry point that is not `net11.0-windows`) |
 | `ReadDBC_CSV` | download wago.tools CSVs and emit `Json/dbc/<client>/*.json` |
 | `WowheadDB_Extractor` | zone NPC/herb/vein data from Wowhead |
 | `ClassifyVendorFlags`, `TransferTrainerFlags` | NPC flag maintenance |
