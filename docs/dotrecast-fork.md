@@ -35,7 +35,8 @@ round. There is now a guard script that refuses to benchmark in that state.
 (SHA-256 of the serialized `DtMeshData`) across a 6-tile corpus covering open
 terrain, a WMO city, an indoor area and water. Unless a change is deliberately
 geometry-affecting, **all six hashes must be identical** - otherwise every user
-would have to rebake. All 26 commits below pass that gate.
+would have to rebake. Every commit below passes that gate except
+the upstream merge, which needs the commits right after it.
 
 A passing hash gate means a change is *legal*, not that it is *good*. One
 change passed all six hashes and was 50% slower; see "What didn't work".
@@ -465,6 +466,97 @@ C++ packs `index:24, count:8`. Measured: `BUILD_CONTOURS_TRACE` +8.8%,
 need a shift and mask on every access, and the stencil passes read five cells per
 span.
 
+### Catching up with upstream, and .NET 11
+
+December 2026. Everything up to here is about baking; this round is mostly about
+**queries**, which is what the bot does all day once the tiles exist.
+
+#### [`828b782`](https://github.com/Xian55/DotRecast/commit/828b782) - merge of 29 upstream commits (`6fce4ac`)
+The one that matters most here is upstream's
+[`1a0de97`](https://github.com/Xian55/DotRecast/commit/1a0de97), which replaced the A* open list. The old
+one was a `List` that was **re-sorted whenever something had been pushed since the
+last pop**, so every search paid for a full sort per expanded node.
+
+This commit does not build `DotRecast.sln` on its own and does not pass the hash
+gate; [`3431a55`](https://github.com/Xian55/DotRecast/commit/3431a55) and [`183d7d3`](https://github.com/Xian55/DotRecast/commit/183d7d3) below fix that. Skip it when
+bisecting.
+
+#### [`3431a55`](https://github.com/Xian55/DotRecast/commit/3431a55) - `dynamic+extras+demo: address heightfield spans by index`
+[`66300b0`](https://github.com/Xian55/DotRecast/commit/66300b0) only converted the projects in `DotRecast.Wow.slnf`. Detour.Dynamic,
+Detour.Extras and the demo had not compiled since, and nobody noticed because only
+the `.slnf` was ever built. Build and test `DotRecast.sln`.
+
+#### [`fd144ba`](https://github.com/Xian55/DotRecast/commit/fd144ba) - `recast: clamp span clearance to a byte only when it is stored`
+A bug introduced by [`eae9562`](https://github.com/Xian55/DotRecast/commit/eae9562): the clamp to 255 also applied to the value the
+neighbour connection test reads, so a `walkableHeight` above 255 voxels produced an
+empty mesh. The bot uses about six voxels and was never affected.
+
+#### [`183d7d3`](https://github.com/Xian55/DotRecast/commit/183d7d3) - `detour: keep the full sort when building the BV tree`
+Upstream now partitions around the median instead. The tree is equally valid, but its
+nodes come out in a different order, which changes **all six hashes** and would make
+every user rebake for a gain that is within noise.
+
+#### [`666c1cf`](https://github.com/Xian55/DotRecast/commit/666c1cf) - `detour: accept counter-clockwise polygons in the circle constraint`
+Upstream's new polygon intersection throws on counter-clockwise input, and 9 of
+83,135 polygons in 441 baked Azeroth tiles are wound that way.
+`NavmeshPathfinder.ApplyJitter` reaches them through `FindRandomPointWithinCircle`.
+Upstream still has this as of `6fce4ac`.
+
+#### [`8961c66`](https://github.com/Xian55/DotRecast/commit/8961c66) - `build: target .NET 11 and update packages`
+
+#### [`0179a15`](https://github.com/Xian55/DotRecast/commit/0179a15) - `detour: track heap positions in the open list`
+Upstream's heap finds the node to modify by scanning, and compares through a delegate.
+Each node now records its own slot, and the heap keeps the key next to the reference.
+The order is total, so paths are unchanged.
+→ `FindPath` −22…−25%.
+
+#### [`fb7bc03`](https://github.com/Xian55/DotRecast/commit/fb7bc03) - `detour: store links and BV nodes by value`
+Both were classes, so walking a polygon's links was a chain of dependent loads.
+→ `FindPath` −19…−22%, and 82 MB instead of 94 MB allocated loading 441 tiles.
+
+`DtLink` being a struct has a trap: a plain local is a **copy**. To modify one, write
+`ref DtLink link = ref tile.links[i]`.
+
+#### [`cc78fb0`](https://github.com/Xian55/DotRecast/commit/cc78fb0) - `detour: clear the node map in proportion to its use`
+`Dictionary.Clear` zeroes every bucket, and the map stays as large as the biggest search
+so far - after one long path, every small query paid for all of it.
+→ `FindDistanceToWall` −53…−66%.
+
+#### [`c55f545`](https://github.com/Xian55/DotRecast/commit/c55f545) - `recast: cache merge candidates while building the polygon mesh`
+The merge loop evaluated every polygon pair again after each merge, although a merge
+only changes the pairs involving the polygons it touched. Scan order and tie-breaking
+are preserved.
+→ `BUILD_POLYMESH` −55%, about 7 ms of a 520 ms bake.
+
+#### What it adds up to
+
+Ryzen 9 9900X, 441 tiles around tile 127,61, .NET 11.0.0 for all three builds. Best of
+two runs of five rounds each, in the order old, merged, now, now, merged, old:
+
+| workload | `eae9562` | merged (`8961c66`) | now (`c55f545`) |
+|---|---|---|---|
+| `FindPath` 900-1500 yd, 40 calls | 1569 ms | 138 ms | **102 ms** |
+| `FindPath` 200-400 yd, 200 calls | 2247 ms | 264 ms | **165 ms** |
+| `FindPath` 20-60 yd, 1000 calls | 5475 ms | 630 ms | **394 ms** |
+| `FindDistanceToWall` r3, 4000 calls | 8.4 ms | 8.0 ms | **2.7 ms** |
+| `FindRandomPointWithinCircle`, 2000 calls | 16.6 ms | 15.2 ms | **11.1 ms** |
+
+So most of the `FindPath` gain is **upstream's**, roughly 8-11×, and the fork's own
+commits take a further 26-38% off. Loading tiles allocates less, but its wall-clock
+varied more between rounds than between builds, so no speedup is claimed for it.
+
+The same comparison through `PathingAPI`, which adds smoothing, edge margin and
+endpoint resolution: 22 `WorldRoute` requests across Azeroth and Kalimdor, a fresh
+process per run. Every response is **byte-identical** between `eae9562` and `c55f545`.
+
+| 22 routes, summed | `eae9562` | `c55f545` |
+|---|---|---|
+| first request | 2234 ms | **815 ms** |
+| repeated request | 721 ms | **130 ms** |
+
+The exception is a *jittered* route: upstream changed how random points are picked, so
+the same seed gives a different route than before. It is still reproducible.
+
 ---
 
 ## What didn't work
@@ -497,6 +589,11 @@ re-reading a hot cache line.
 made `areas` and `RcCompactSpan` pay, applied to smaller arrays - and both lost.
 See the next section; this is the one where we also falsified our own
 explanation for *why* the winners won.
+
+**Replacing the dictionary in `DtNodePool`.** An intrusive hash chain and an
+open-addressed table both matched the short-query numbers of
+[`cc78fb0`](https://github.com/Xian55/DotRecast/commit/cc78fb0), and both made
+`FindPath` slower - by 11% and 7-8%. The stock `Dictionary` stayed.
 
 **Two conclusions that were wrong in this document.** An earlier version said the
 narrowing was disproven and would not be attempted; two of the four turned out to
@@ -556,12 +653,12 @@ the Java hop widened value types that C++ packs into bitfields:
 | structure | C++ | DotRecast | ratio |
 |---|---|---|---|
 | `rcSpan` | bitfields + `next`, 16 B, pooled contiguous | 16 B struct, paged ✅ | fixed by [`66300b0`](https://github.com/Xian55/DotRecast/commit/66300b0) |
-| `rcCompactSpan` | `ushort y, reg` + `con:24, h:8` = 8 B | 4×`int` = 16 B | 2× |
-| `rcCompactCell` | `index:24, count:8` = 4 B | 2×`int` = 8 B | 2× |
-| `chf.dist` | `unsigned short*` | `int[]` | 2× |
-| `chf.areas` | `unsigned char*` | `int[]` | **4×** |
+| `rcCompactSpan` | `ushort y, reg` + `con:24, h:8` = 8 B | was 4×`int` = 16 B, 2× | fixed by [`eae9562`](https://github.com/Xian55/DotRecast/commit/eae9562) |
+| `rcCompactCell` | `index:24, count:8` = 4 B | 2×`int` = 8 B | 2×, narrowing it lost |
+| `chf.dist` | `unsigned short*` | `int[]` | 2×, narrowing it lost |
+| `chf.areas` | `unsigned char*` | was `int[]`, **4×** | fixed by [`de7f32a`](https://github.com/Xian55/DotRecast/commit/de7f32a) |
 
-The size gap is real and consistent: measured `sizeof` plus live span counts give
+Before those fixes the size gap was real and consistent: measured `sizeof` plus live span counts give
 a compact working set of **3.5–7.4 MB in C++ against 7.4–16.0 MB here**, a steady
 **2.13–2.16×**. C++ fits inside the dev box's 8 MB L3 on every tile; we exceed it
 on four of six.
@@ -745,19 +842,16 @@ the C# arm's variance, not the harness's.
   abandoned: −2.5% on one stage and −0.6% overall sits inside the 0.7-1.5% run
   spread, and paying for that with a `for`→`while` restructure of two loop headers
   is a bad trade against a file upstream still touches. If someone revisits this,
-  the `Math.Abs` half is a one-token change with no rebase cost and is worth taking
-  on its own merits; the two halves were never measured separately, so how much of
-  the 2.5% it carries is unknown.
+  the `Math.Abs` half is a one-token change with no rebase cost and looked worth
+  taking on its own merits. **It was since measured alone: −0.4% on `FILTER_BORDER`, noise.**
+  It was not taken either.
 - **`MEDIAN_AREA` at 1.55× and the distance field at ~1.5×** on the 6700K; 2.17×
   and 2.16-2.46× on the M4, with `BUILD_DISTANCEFIELD_BLUR` the single worst ratio
   anywhere at **3.48×** (5.4 ms against 18.8 ms - only ~13 ms to win, but the
   cleanest ratio on the board). All are memory-bound sweeps where the narrowing
   that would help is exactly the one measured to lose.
-- **`BUILD_POLYMESH` at 1.49× on the 6700K, 2.26× on the M4.** The `BuildPolyMesh` merge loop re-scans all
-  polygon pairs after every merge, an O(npolys³) per contour; only the pairs
-  touching the two merged polygons actually change. Caching merge values with
-  row/column invalidation makes it O(npolys²), and stays byte-identical provided
-  the ascending scan order and the strict `>` tie-break are preserved.
+- ~~`BUILD_POLYMESH` at 1.49× on the 6700K, 2.26× on the M4.~~ Done in
+  [`c55f545`](https://github.com/Xian55/DotRecast/commit/c55f545). The ratios above predate it and have not been re-measured.
 - **`RemoveVertex`/`CanRemoveVertex`** make five full polygon passes per flagged
   vertex, and border tiles flag a whole perimeter's worth.
 - **`RcSpanStore.ClaimPage` lock contention - 3.12% of all CPU**, surfaced by the
@@ -774,4 +868,11 @@ the C# arm's variance, not the harness's.
   fix is to remove the lock - pre-size the outer `pages` array and claim with
   `Interlocked.Increment` plus a `Volatile.Write` of the new page - which keeps the
   2048-span granularity and deletes both the contention and the `Array.Copy`.
-  Untested.
+  Untested. A smaller step, allocating the page *outside* the lock, made no measurable
+  difference to a single-tile bake; several tiles baking at once was not measured.
+- **`GetPortalPoints`** searches the polygon's links for one the `FindPath` loop already
+  holds. It was 9.7% of `FindPath` before links became structs, so profile again first.
+- **Query allocations:** `MoveAlongSurface` allocates about 200 bytes per call, and
+  loading 441 tiles still allocates 82 MB.
+- **`RcSpanStore` pages** are allocated fresh for every tile. Pooling them needs a
+  disposable `RcHeightfield`.
