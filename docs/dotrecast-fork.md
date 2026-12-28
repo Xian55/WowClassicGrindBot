@@ -186,6 +186,16 @@ Treat the recorded hashes as an **x64-only** invariant; an arm64 bake host needs
 its own baseline, and arm64-baked tiles should not be assumed byte-interchangeable
 with x64-baked ones for distribution.
 
+**Narrowed down in December 2026: it is not recast.** The six tiles were baked on the M4
+from `Benchmarks --dump-geometry` files written on x64, and gave exactly the six x64
+hashes, for both `eae9562` and `c55f545` on .NET 11.0.0. The difference therefore comes
+from extracting the geometry out of the game files, before recast sees it. That
+extraction was not repeated on arm64 with .NET 11, so the advice above still stands.
+
+On the query side, 11 of 12 Detour workloads also return the same results on both
+architectures. `Raycast` does not, and did not before this update either. The fork's 281
+tests pass on both.
+
 ---
 
 ## The commits
@@ -553,6 +563,23 @@ process per run. Every response is **byte-identical** between `eae9562` and `c55
 |---|---|---|
 | first request | 2234 ms | **815 ms** |
 | repeated request | 721 ms | **130 ms** |
+
+`Benchmarks --pather-benchmark`, the bot's own 37-route suite, is mostly short trips and
+building interiors, and resets the server before each route. Best of two runs per build,
+one cold and five warm requests per route. All 37 routes agree in point count, length,
+corners and whether the target was reached.
+
+| 37 routes | `eae9562` | `c55f545` |
+|---|---|---|
+| warm, summed | 423 ms | **163 ms** |
+| warm, 95th percentile | 91-102 ms | **12-13 ms** |
+| warm, median | 1.9-2.0 ms | 1.9 ms |
+| cold, summed | 6535 ms | 6371 ms |
+
+So the gain is in the long routes; a short one took about a millisecond before and still
+does. A cold request here is mostly setup after the reset, so it hardly moves unless the
+route is long: Elwynn to Redridge goes from 417 to 145 ms, the median of 12 alternating
+pairs measured separately.
 
 The exception is a *jittered* route: upstream changed how random points are picked, so
 the same seed gives a different route than before. It is still reproducible.
