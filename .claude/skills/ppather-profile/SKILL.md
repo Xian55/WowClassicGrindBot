@@ -54,7 +54,7 @@ rm -f Benchmarks/bin/Release/net11.0*/DotRecast.*.dll
 dotnet build Benchmarks -c Release        # project-level, not the .sln
 ```
 
-Sanity check by size: Release `DotRecast.Recast.dll` is ~112-113 KB, Debug ~127 KB.
+Sanity check by size: at `c55f545`, `DotRecast.Recast.dll` is 118,784 bytes in Release and 133,120 in Debug. The guard compares against the submodule's own Release build for the TFM in `Directory.Packages.props`, so it does not depend on these numbers.
 
 ## Typical workflows
 

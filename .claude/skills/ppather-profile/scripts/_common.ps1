@@ -97,33 +97,45 @@ function Test-Tool {
     catastrophic regression rather than a build problem.
 
     Compares the DLL in the Benchmarks output against the submodule's own
-    Release build. Returns $true when the output is trustworthy.
+    Release build. Returns $true only when the two match; when there is nothing
+    to compare against it returns $false rather than assuming the best.
+
+    The TFM is read from Directory.Packages.props. Output folders of older TFMs
+    stay on disk after a .NET upgrade, so searching bin\Release for the first
+    DLL, or hard-coding the TFM, ends up checking a build nobody is running.
 #>
 function Test-ReleaseDotRecast {
     param([switch]$Quiet)
 
     $root = Get-ProjectRoot
-    $out = Get-ChildItem -Path (Join-Path $root 'Benchmarks\bin\Release') -Filter 'DotRecast.Recast.dll' `
-        -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+    [xml]$props = Get-Content -LiteralPath (Join-Path $root 'Directory.Packages.props') -Raw
+    $tfm = $props.SelectSingleNode('//TargetFramework').InnerText.Trim()   # net11.0-windows10.0.19041.0
+    $baseTfm = ($tfm -split '-')[0]                                        # net11.0, what DotRecast targets
 
-    if (-not $out) {
-        if (-not $Quiet) { Write-Host '[ppather-profile] No Benchmarks output yet - build it first.' -ForegroundColor Yellow }
+    $out = Join-Path $root "Benchmarks\bin\Release\$tfm\DotRecast.Recast.dll"
+    if (-not (Test-Path -LiteralPath $out)) {
+        if (-not $Quiet) { Write-Host "[ppather-profile] No Benchmarks output for $tfm yet - build it first." -ForegroundColor Yellow }
         return $false
     }
 
-    $rel = Join-Path $root 'external\DotRecast\src\DotRecast.Recast\bin\Release\net10.0\DotRecast.Recast.dll'
-    $dbg = Join-Path $root 'external\DotRecast\src\DotRecast.Recast\bin\Debug\net10.0\DotRecast.Recast.dll'
+    $rel = Join-Path $root "external\DotRecast\src\DotRecast.Recast\bin\Release\$baseTfm\DotRecast.Recast.dll"
+    $dbg = Join-Path $root "external\DotRecast\src\DotRecast.Recast\bin\Debug\$baseTfm\DotRecast.Recast.dll"
 
-    $outLen = $out.Length
+    $outLen = (Get-Item -LiteralPath $out).Length
     $relLen = if (Test-Path -LiteralPath $rel) { (Get-Item -LiteralPath $rel).Length } else { 0 }
     $dbgLen = if (Test-Path -LiteralPath $dbg) { (Get-Item -LiteralPath $dbg).Length } else { 0 }
 
-    if ($dbgLen -gt 0 -and $outLen -eq $dbgLen -and $relLen -ne $dbgLen) {
+    if ($outLen -ne $relLen) {
         Write-Host ''
-        Write-Host '  STALE DEBUG DotRecast IN BENCHMARKS OUTPUT - measurements would be meaningless.' -ForegroundColor Red
-        Write-Host ("  output={0} bytes matches the Debug build ({1}), not Release ({2})." -f $outLen, $dbgLen, $relLen)
+        if ($outLen -eq $dbgLen) {
+            Write-Host '  STALE DEBUG DotRecast IN BENCHMARKS OUTPUT - measurements would be meaningless.' -ForegroundColor Red
+        }
+        else {
+            Write-Host '  DotRecast IN BENCHMARKS OUTPUT IS NOT THE CURRENT RELEASE BUILD - measurements would be meaningless.' -ForegroundColor Red
+        }
+        Write-Host ("  {0}: output={1:N0} bytes, Release={2:N0}, Debug={3:N0} (0 = not built)." -f $baseTfm, $outLen, $relLen, $dbgLen)
         Write-Host '  Fix:' -ForegroundColor Yellow
-        Write-Host '    rm -f Benchmarks/bin/Release/net11.0*/DotRecast.*.dll'
+        Write-Host "    rm -f Benchmarks/bin/Release/$tfm/DotRecast.*.dll"
         Write-Host '    dotnet build Benchmarks -c Release'
         Write-Host ''
         return $false
