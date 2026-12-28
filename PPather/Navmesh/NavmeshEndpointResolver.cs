@@ -36,7 +36,7 @@ public sealed class NavmeshEndpointResolver
     private readonly DtNavMeshQuery query;
     private readonly IDtQueryFilter filter;
 
-    private readonly ColumnCollector collector = new();
+    private ColumnCollector collector = new(MaxColumnCandidates);
     private readonly List<Candidate> candidates = new(MaxColumnCandidates);
 
     private readonly record struct Candidate(long PolyRef, Vector3 RcPos);
@@ -79,7 +79,7 @@ public sealed class NavmeshEndpointResolver
         collector.Reset();
         DtStatus status = query.QueryPolygons(rcCenter,
             new Vector3(HorizontalExtent, VerticalExtentColumn, HorizontalExtent),
-            filter, collector);
+            filter, ref collector);
 
         if (!status.Succeeded())
         {
@@ -133,7 +133,7 @@ public sealed class NavmeshEndpointResolver
         collector.Reset();
         DtStatus status = query.QueryPolygons(rcCenter,
             new Vector3(HorizontalExtent, VerticalExtentColumn, HorizontalExtent),
-            filter, collector);
+            filter, ref collector);
 
         if (!status.Succeeded() || collector.Refs.Count == 0)
         {
@@ -198,9 +198,9 @@ public sealed class NavmeshEndpointResolver
         return true;
     }
 
-    private sealed class ColumnCollector : IDtPolyQuery
+    private readonly struct ColumnCollector(int capacity) : IDtPolyQuery
     {
-        public List<long> Refs { get; } = new(MaxColumnCandidates);
+        public List<long> Refs { get; } = new(capacity);
 
         public void Reset()
         {
